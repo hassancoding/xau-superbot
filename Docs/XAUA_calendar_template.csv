@@ -1,0 +1,22 @@
+# Offline calendar template for the strategy tester (NewsEngine)
+#
+# Copy this file to   MQL5\Files\XAUA_calendar.csv   (or to Common\Files and set
+# InpAiModelInCommon-like paths only if you changed the engine) and replace the
+# rows below with your own broker-independent event list.
+#
+# Format, one event per line, ';' separated, times in UTC:
+#     YYYY.MM.DD HH:MM;IMPORTANCE;NAME
+#
+# IMPORTANCE: 1 = low, 2 = moderate, 3 = high  (InpNewsMinImportance filters)
+# NAME: free text, only used in log messages
+#
+# The engine compares the event time with the current GMT time and blocks
+# entries inside [t - InpNewsBeforeMin, t + InpNewsAfterMin].
+#
+# IMPORTANT: the rows below are EXAMPLES with dummy dates in the year 2000.
+# They will never match a live session. Do not ship invented event times into
+# a backtest - wrong timestamps create a fake edge or a fake blackout.
+#
+# 2000.01.01 13:30;3;US NFP (example row - replace)
+# 2000.01.01 19:00;3;FOMC statement (example row - replace)
+# 2000.01.01 12:30;2;US CPI (example row - replace)
