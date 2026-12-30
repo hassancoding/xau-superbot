@@ -18,7 +18,7 @@ enum ENUM_XA_TIER
 input group "=== 1. IDENTIFICATION ==="
 input bool     InpEnabled            = true;            // Bot enabled
 input long     InpMagicBase          = 20261109;        // Magic base (strategy id encoded)
-input string   InpSymbolOverride     = "";              // Symbol override ("" = auto resolve XAU)
+input string   InpSymbolOverride     = "";              // Symbol override ("" = use the chart symbol)
 input bool     InpAllowRealMoney     = false;           // Allow real-money accounts (explicit)
 
 input group "=== 2. RISK - HARD LIMITS ==="
@@ -78,7 +78,7 @@ input double   InpConsiderRiskScale  = 0.50;            // Size multiplier for a
 
 input group "=== 4c. ADAPTIVE RISK (AI-chosen size inside the hard envelope) ==="
 input bool     InpAdaptiveRisk       = true;            // Let the governor choose the size per trade
-input double   InpRiskFloorPct       = 0.50;            // Minimum size it may choose (% equity)
+input double   InpRiskFloorPct       = 0.05;            // Minimum size it may choose (% equity)
 input double   InpAdaptiveVolTarget  = 1.00;            // Volatility targeting strength (0=off, 1=full)
 input double   InpAdaptiveCellWeight = 0.50;            // Weight of the learned strategy x regime edge
 
@@ -179,6 +179,10 @@ input group "=== 11. TELEMETRY ==="
 input bool     InpLogCandidates      = true;            // Log every candidate (taken/rejected)
 input bool     InpLogTrades          = true;            // Log closed trades
 input string   InpLogPrefix          = "XAUA_";         // Log file prefix (MQL5\Files)
+input bool     InpTelegramEnabled    = false;           // Telegram alerts only (no command authority)
+input string   InpTelegramBotToken   = "";              // Telegram bot token - enter in MT5 Inputs, never in source
+input string   InpTelegramChatId     = "";              // Telegram chat ID - enter in MT5 Inputs
+input string   InpTelegramBaseUrl    = "https://api.telegram.org"; // Telegram API base URL
 input bool     InpVerbose            = false;           // Verbose journal output
 input bool     InpDrawPanel          = true;            // Chart status panel
 
@@ -437,6 +441,10 @@ public:
    bool              logCandidates;
    bool              logTrades;
    string            logPrefix;
+   bool              telegramEnabled;
+   string            telegramBotToken;
+   string            telegramChatId;
+   string            telegramBaseUrl;
    bool              verbose;
    bool              drawPanel;
    // chart visuals
@@ -668,6 +676,10 @@ public:
       logCandidates      = InpLogCandidates;
       logTrades          = InpLogTrades;
       logPrefix          = InpLogPrefix;
+      telegramEnabled    = InpTelegramEnabled;
+      telegramBotToken   = InpTelegramBotToken;
+      telegramChatId     = InpTelegramChatId;
+      telegramBaseUrl    = InpTelegramBaseUrl;
       verbose            = InpVerbose;
       drawPanel          = InpDrawPanel;
 

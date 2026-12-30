@@ -11,6 +11,12 @@ XAUA_observations.csv
 XAUA_riskstate.csv
 XAUA_stratperf.csv
 XAUA_bars_*.csv
+SUPR_TEST_*
+SUPR_TEST_*.htm
+SUPR_TEST_*.png
+*_report.json
+*_audit.json
+MQL5/Files/
 UPSTREAM_NOTES.md
 Docs/UPSTREAM_GATES.md
 Docs/DECISIONS.md

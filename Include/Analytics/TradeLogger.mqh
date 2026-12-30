@@ -24,7 +24,7 @@ private:
 
    bool              OpenAppend(const string name, int &handle, const string header)
      {
-      handle = FileOpen(name, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_SHARE_READ);
+      handle = FileOpen(name, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_SHARE_READ | FILE_COMMON);
       if(handle == INVALID_HANDLE)
          return false;
       if(FileSize(handle) == 0)

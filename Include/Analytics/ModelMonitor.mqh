@@ -282,7 +282,7 @@ public:
          return;
       if(m_fileHandle == INVALID_HANDLE)
         {
-         m_fileHandle = FileOpen(m_file, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_SHARE_READ);
+         m_fileHandle = FileOpen(m_file, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_SHARE_READ | FILE_COMMON);
          if(m_fileHandle == INVALID_HANDLE)
             return;
          if(FileSize(m_fileHandle) == 0)

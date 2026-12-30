@@ -29,20 +29,32 @@ private:
    bool         m_liveAvailable;
    bool         m_offlineLoaded;
    string       m_currency;
+   datetime     m_offlineFrom;
+   datetime     m_offlineTo;
+
+   bool              OfflineCoversCurrentWindow() const
+     {
+      datetime now = TimeGMT();
+      return (m_offlineLoaded &&
+              m_offlineFrom <= now - 24 * 3600 &&
+              m_offlineTo >= now + 24 * 3600);
+     }
 
    bool              LoadOffline()
      {
       m_offlineLoaded = false;
+      m_offlineFrom = 0;
+      m_offlineTo = 0;
       if(m_cfg == NULL)
          return false;
-      int handle = FileOpen(m_cfg.offlineCalendar, FILE_READ | FILE_CSV | FILE_ANSI | FILE_SHARE_READ, ';');
+      int handle = FileOpen(m_cfg.offlineCalendar, FILE_READ | FILE_TXT | FILE_ANSI | FILE_SHARE_READ);
       bool fromCommon = false;
       if(handle == INVALID_HANDLE)
         {
          //--- the strategy tester reads its own MQL5\Files, so the terminal-wide
          //--- Common\Files copy is the one that travels into every agent folder.
          handle = FileOpen(m_cfg.offlineCalendar,
-                           FILE_READ | FILE_CSV | FILE_ANSI | FILE_SHARE_READ | FILE_COMMON, ';');
+                           FILE_READ | FILE_TXT | FILE_ANSI | FILE_SHARE_READ | FILE_COMMON);
          fromCommon = (handle != INVALID_HANDLE);
         }
       if(handle == INVALID_HANDLE)
@@ -54,14 +66,20 @@ private:
       ArrayResize(m_events, 0);
       while(!FileIsEnding(handle))
         {
-         string ts = FileReadString(handle);
-         if(FileIsEnding(handle) && StringLen(ts) == 0)
-            break;
-         if(StringLen(ts) < 10)
+         string row = FileReadString(handle);
+         StringTrimLeft(row);
+         StringTrimRight(row);
+         if(StringLen(row) == 0)
             continue;
-         string imp = FileReadString(handle);
-         string name = FileReadString(handle);
-         int importance = (int)StringToInteger(imp);
+         string fields[];
+         ushort separator = StringGetCharacter(";", 0);
+         int fieldCount = StringSplit(row, separator, fields);
+         if(fieldCount < 3 || StringLen(fields[0]) != 16)
+            continue;
+         string ts = fields[0];
+         int importance = (int)StringToInteger(fields[1]);
+         if(importance < 1 || importance > 3)
+            continue;
          datetime t = StringToTime(ts);
          if(t == 0)
             continue;
@@ -69,10 +87,29 @@ private:
          ArrayResize(m_events, n + 1);
          m_events[n].time = t;
          m_events[n].importance = importance;
-         m_events[n].name = name;
+         m_events[n].name = fields[2];
+         for(int i = 3; i < fieldCount; i++)
+            m_events[n].name += ";" + fields[i];
+         if(m_offlineFrom == 0 || t < m_offlineFrom)
+            m_offlineFrom = t;
+         if(m_offlineTo == 0 || t > m_offlineTo)
+            m_offlineTo = t;
         }
       FileClose(handle);
-      m_offlineLoaded = true;
+      if(ArraySize(m_events) == 0)
+        {
+         PrintFormat("[NEWS] offline calendar '%s' contains no valid events",
+                     m_cfg.offlineCalendar);
+         return false;
+        }
+      m_offlineLoaded = (m_offlineFrom <= TimeGMT() - 24 * 3600 &&
+                         m_offlineTo >= TimeGMT() + 24 * 3600);
+      if(!m_offlineLoaded)
+        {
+         PrintFormat("[NEWS] offline calendar '%s' does not cover the current +/-24h window",
+                     m_cfg.offlineCalendar);
+         return false;
+        }
       PrintFormat("[NEWS] offline calendar loaded: %d events%s", ArraySize(m_events),
                   (fromCommon ? " (from Common\\Files)" : ""));
       return true;
@@ -92,11 +129,13 @@ private:
         }
 
       ArrayResize(m_events, 0);
+      int resolvedEvents = 0;
       for(int i = 0; i < got; i++)
         {
          MqlCalendarEvent ev;
          if(!CalendarEventById(values[i].event_id, ev))
             continue;
+         resolvedEvents++;
          if((int)ev.importance < m_cfg.newsMinImportance)
             continue;
          int n = ArraySize(m_events);
@@ -104,6 +143,11 @@ private:
          m_events[n].time = values[i].time;
          m_events[n].importance = (int)ev.importance;
          m_events[n].name = ev.name;
+        }
+      if(resolvedEvents == 0)
+        {
+         Print("[NEWS] live calendar returned values but no event details could be resolved");
+         return false;
         }
       m_liveAvailable = true;
       return true;
@@ -117,6 +161,8 @@ public:
       m_liveAvailable = false;
       m_offlineLoaded = false;
       m_currency = "USD";
+      m_offlineFrom = 0;
+      m_offlineTo = 0;
      }
 
    void              Bind(CXAConfig *cfg) { m_cfg = cfg; }
@@ -136,7 +182,7 @@ public:
          Print("[NEWS] live calendar unavailable");
          LoadOffline();
         }
-      return (m_liveAvailable || m_offlineLoaded);
+      return DataAvailable();
      }
 
    void              Refresh()
@@ -149,12 +195,12 @@ public:
       bool tester = (bool)MQLInfoInteger(MQL_TESTER);
       if(!tester)
         {
-         if(!LoadLive() && !m_offlineLoaded)
+         if(!LoadLive() && !DataAvailable())
             LoadOffline();
         }
      }
 
-   bool              DataAvailable() const { return (m_liveAvailable || m_offlineLoaded); }
+   bool              DataAvailable() const { return (m_liveAvailable || OfflineCoversCurrentWindow()); }
    bool              LiveAvailable() const { return m_liveAvailable; }
 
    //--- blackout decision ----------------------------------------

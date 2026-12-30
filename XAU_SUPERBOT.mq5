@@ -48,6 +48,7 @@
 #include "Include/Analytics/ModelMonitor.mqh"
 #include "Include/Analytics/StrategyPerformance.mqh"
 #include "Include/UI/ChartVisuals.mqh"
+#include "Include/Telemetry/TelegramNotifier.mqh"
 
 //--- objects -------------------------------------------------------
 CXAConfig             g_cfg;
@@ -77,6 +78,7 @@ CXAGarmanKlass        g_gk;
 CXAModelMonitor       g_monitor;
 CXAStrategyPerformance g_stratPerf;
 CXAChartVisuals       g_visuals;
+CXATelegramNotifier   g_telegram;
 
 //--- strategies ----------------------------------------------------
 CXAStrategySweepReversal     g_s1;
@@ -1692,7 +1694,6 @@ int OnInit()
    if(!g_resolver.Resolve(g_cfg.symbolOverride, g_symbol, reason))
      {
       PrintFormat("[OnInit] SYMBOL RESOLVE FAILED: %s", reason);
-      g_resolver.PrintCandidates();
       return INIT_FAILED;
      }
    PrintFormat("[OnInit] symbol resolved: %s", g_symbol);
@@ -1783,6 +1784,11 @@ int OnInit()
 
    if(!g_cfg.enabled)
       g_sm.Disable("disabled by input");
+
+   string telegramReason="";
+   if(!g_telegram.Init(g_cfg.telegramEnabled,g_cfg.telegramBotToken,g_cfg.telegramChatId,
+                       g_cfg.telegramBaseUrl,telegramReason))
+      Print("[TELEGRAM] disabled: "+telegramReason);
 
    if(!g_cfg.allowRealMoney && !g_acp.IsDemo())
      {
@@ -1932,12 +1938,20 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
                   0.0, 0.0, 0.0, profit, "closed");
 
    if(profit < 0.0)
+     {
       PrintFormat("[TRADE] loss %.2f %s on %s (consec losses now %d)",
                   profit, g_acp.Currency(), XA_StrategyToString(strat),
                   g_risk.ConsecutiveLosses());
+      g_telegram.Send(StringFormat("XAU_SUPERBOT: loss %.2f %s | %s",
+                     profit,g_acp.Currency(),XA_StrategyToString(strat)));
+     }
    else
+     {
       PrintFormat("[TRADE] win %.2f %s on %s", profit, g_acp.Currency(),
                   XA_StrategyToString(strat));
+      g_telegram.Send(StringFormat("XAU_SUPERBOT: win %.2f %s | %s",
+                     profit,g_acp.Currency(),XA_StrategyToString(strat)));
+     }
 
    //--- state chain: EXIT -> COOLDOWN when a cooldown is running --
    if(g_sm.State() != XA_STATE_TRADING_DISABLED && !g_sm.IsEmergency())

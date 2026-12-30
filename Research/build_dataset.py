@@ -58,6 +58,26 @@ def main() -> int:
     args = ap.parse_args()
 
     obs_path = Path(args.obs) if args.obs else default_files_dir() / "XAUA_observations.csv"
+    if not obs_path.is_file():
+        audit = {
+            "source": str(obs_path),
+            "rows": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_rate": 0.0,
+            "features": N_FEATURES,
+            "time_from": None,
+            "time_to": None,
+            "largest_drift": [],
+            "verdict": "INSUFFICIENT: observation file not found",
+        }
+        out = Path(args.out)
+        out.write_text("time," + ",".join([f"x{i}" for i in range(N_FEATURES)] + ["label"] + ["r_win", "r_loss"] ) + "\n", encoding="utf-8")
+        Path(args.audit).write_text(json.dumps(audit, indent=2), encoding="utf-8")
+        print("[build_dataset] INSUFFICIENT: observation file not found: " + str(obs_path))
+        print(f"[build_dataset] wrote {out} and {args.audit}")
+        return 2
+
     df = load_observations(obs_path)
 
     wins = int((df["label"] == 1).sum())
